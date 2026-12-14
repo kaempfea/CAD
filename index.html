@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAD-Konstruktionen — Parametrischer 3D-Druck Katalog</title>
+  <meta name="description" content="Interaktive Übersicht parametrischer, stützfrei druckbarer FDM-Konstruktionen in Python (build123d) mit Studio-Ansichten, Schnittdarstellungen, 2D-Zeichnungen und STL/STEP-Downloads.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F4F2ED;
+      --bg-surface: #FFFFFF;
+      --bg-plinth: #ECE9E1;
+      --bg-plinth-deep: #E4E0D6;
+      --ink-primary: #191918;
+      --ink-secondary: #585650;
+      --ink-muted: #868279;
+      --border-hairline: rgba(25, 25, 24, 0.11);
+      --border-strong: rgba(25, 25, 24, 0.22);
+      --accent: #C5522B;
+      --accent-soft: rgba(197, 82, 43, 0.1);
+      --shadow-card: 0 1px 2px rgba(25, 25, 24, 0.04), 0 8px 24px rgba(25, 25, 24, 0.045);
+      --shadow-card-hover: 0 4px 10px rgba(25, 25, 24, 0.06), 0 20px 44px rgba(25, 25, 24, 0.1);
+      --shadow-modal: 0 24px 80px rgba(15, 15, 14, 0.26), 0 2px 10px rgba(15, 15, 14, 0.1);
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Layout Container */
+    .container {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 48px);
+    }
+
+    /* Top Navigation Bar */
+    .site-header {
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(244, 242, 237, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      height: 68px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--ink-primary);
+      color: var(--bg-canvas);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .header-meta .mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .repo-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      background: var(--bg-surface);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      transition: border-color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+    }
+
+    .repo-link:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    /* Editorial Intro */
+    .hero-section {
+      padding: clamp(44px, 6vw, 76px) 0 clamp(28px, 4vw, 44px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 32px;
+      align-items: end;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      margin: 0 0 14px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.4vw, 52px);
+      font-weight: 600;
+      line-height: 1.07;
+      letter-spacing: -0.03em;
+      margin: 0;
+      color: var(--ink-primary);
+    }
+
+    .hero-copy {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 15.5px;
+      line-height: 1.65;
+      max-width: 48ch;
+      justify-self: end;
+    }
+
+    /* Filter & Utility Strip */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 16px 0 28px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+    }
+
+    .filter-btn:hover {
+      color: var(--ink-primary);
+      background: rgba(25, 25, 24, 0.045);
+    }
+
+    .filter-btn.active {
+      background: var(--ink-primary);
+      color: var(--bg-canvas);
+    }
+
+    .toolbar-hint {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Gallery Grid */
+    main {
+      flex: 1;
+      padding-bottom: clamp(56px, 8vw, 96px);
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(20px, 2.4vw, 30px);
+    }
+
+    .model-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out), border-color 0.25s var(--ease-out);
+      cursor: pointer;
+      position: relative;
+      text-align: left;
+      padding: 0;
+      color: inherit;
+    }
+
+    .model-card:hover,
+    .model-card:focus-visible {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-card-hover);
+      border-color: var(--border-strong);
+      outline: none;
+    }
+
+    .model-card:focus-visible {
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card-hover);
+    }
+
+    .card-visual {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--bg-plinth);
+      overflow: hidden;
+    }
+
+    .card-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.55s var(--ease-out);
+    }
+
+    .model-card:hover .card-visual img {
+      transform: scale(1.035);
+    }
+
+    .card-index {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(8px);
+      color: var(--ink-primary);
+      border: 1px solid rgba(25, 25, 24, 0.08);
+    }
+
+    .card-open-cue {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(25, 25, 24, 0.84);
+      color: #FFFFFF;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .model-card:hover .card-open-cue,
+    .model-card:focus-visible .card-open-cue {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card-body {
+      padding: 22px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-category {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      margin: 0 0 8px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+      margin: 0 0 10px;
+      color: var(--ink-primary);
+    }
+
+    .card-teaser {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      line-height: 1.58;
+      flex: 1;
+    }
+
+    .card-specs {
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .card-specs strong {
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    /* Print Notes Banner */
+    .print-notes {
+      margin-top: clamp(40px, 6vw, 68px);
+      padding: 24px 28px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .print-notes-label {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .print-params {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 26px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+
+    .print-params span {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .print-params code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-primary);
+      background: var(--bg-plinth);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding: 24px 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink-primary);
+    }
+
+    /* Detail Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 18, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(12px, 2.5vw, 28px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s var(--ease-out);
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 1240px;
+      height: min(90vh, 820px);
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      border: 1px solid rgba(25, 25, 24, 0.14);
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(340px, 0.92fr);
+      grid-template-rows: minmax(0, 1fr);
+      overflow: hidden;
+      transform: translateY(14px) scale(0.985);
+      transition: transform 0.34s var(--ease-out);
+    }
+
+    .modal-backdrop.open .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Left Visual Stage */
+    .modal-stage-col {
+      background: #ECEAE3;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-hairline);
+      min-height: 0;
+      height: 100%;
+    }
+
+    .stage-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.72);
+      flex-shrink: 0;
+    }
+
+    .stage-view-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .stage-view-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--ink-primary);
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .stage-view-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      display: grid;
+      place-items: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-canvas);
+      border-color: var(--border-strong);
+    }
+
+    .stage-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(180deg, #F1EFEA 0%, #E7E4DC 100%);
+    }
+
+    .stage-viewport img {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.22s ease;
+      cursor: zoom-in;
+    }
+
+    .stage-viewport img.is-contain {
+      object-fit: contain;
+      padding: 18px 18px 66px;
+      background: #F6F5F1;
+    }
+
+    .stage-viewport img.is-svg {
+      object-fit: contain;
+      padding: 24px 24px 72px;
+      background: #FAF9F6;
+    }
+
+    .stage-viewport canvas {
+      width: 100%;
+      height: 100%;
+      display: none;
+      cursor: grab;
+    }
+
+    .stage-viewport canvas:active {
+      cursor: grabbing;
+    }
+
+    .stage-viewport.mode-3d img {
+      display: none;
+    }
+
+    .stage-viewport.mode-3d canvas {
+      display: block;
+    }
+
+    .stage-caption {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(25, 25, 24, 0.08);
+      font-size: 13px;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .stage-caption strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .stage-nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid rgba(25, 25, 24, 0.12);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      color: var(--ink-primary);
+      display: grid;
+      place-items: center;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+      z-index: 3;
+    }
+
+    .stage-nav-arrow:hover {
+      background: #FFFFFF;
+      transform: translateY(-50%) scale(1.06);
+    }
+
+    .stage-nav-arrow.prev { left: 14px; }
+    .stage-nav-arrow.next { right: 14px; }
+
+    /* Thumbnail Strip */
+    .thumb-strip {
+      display: flex;
+      gap: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-hairline);
+      scrollbar-width: thin;
+    }
+
+    .thumb-item {
+      flex: 0 0 112px;
+      padding: 0;
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 9px;
+      background: var(--bg-plinth);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .thumb-item:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .thumb-item.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .thumb-preview {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      background: #EFECE5;
+    }
+
+    .thumb-preview.is-svg {
+      object-fit: contain;
+      padding: 6px;
+      background: #FAF9F6;
+    }
+
+    .thumb-preview-3d {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      display: grid;
+      place-items: center;
+      background: #232527;
+      color: #F4F2ED;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    .thumb-label {
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .thumb-item.active .thumb-label {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Right Info Panel */
+    .modal-info-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg-surface);
+    }
+
+    .info-header {
+      padding: 18px 24px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .info-index {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .info-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .close-btn:hover {
+      background: var(--ink-primary);
+      color: #FFFFFF;
+      border-color: var(--ink-primary);
+    }
+
+    .info-scroll {
+      padding: 20px 24px 24px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .info-description {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.68;
+      color: var(--ink-secondary);
+    }
+
+    .info-section-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--ink-muted);
+      margin: 0 0 10px;
+    }
+
+    .highlights-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .highlights-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 13.8px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+    }
+
+    .highlights-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 6px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .highlights-list strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .spec-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .spec-k {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .spec-v {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .download-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .download-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-primary);
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .download-chip:hover {
+      border-color: var(--ink-primary);
+      background: var(--bg-canvas);
+    }
+
+    .download-chip .ext {
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-plinth);
+      color: var(--ink-secondary);
+    }
+
+    .info-footer {
+      padding: 12px 24px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-canvas);
+    }
+
+    .switch-model-btn {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .switch-model-btn:hover {
+      border-color: var(--border-strong);
+      background: #FFFFFF;
+    }
+
+    /* Fullscreen Lightbox Zoom */
+    .zoom-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 18, 16, 0.9);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      cursor: zoom-out;
+    }
+
+    .zoom-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .zoom-overlay img {
+      max-width: 94vw;
+      max-height: 92vh;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+      background: #F2F0EB;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .catalog-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .hero-copy {
+        justify-self: start;
+      }
+      .modal-dialog {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        height: auto;
+        max-height: 94vh;
+        overflow-y: auto;
+      }
+      .modal-stage-col {
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      .stage-viewport {
+        aspect-ratio: 4 / 3;
+        min-height: 260px;
+      }
+      .info-scroll {
+        overflow-y: visible;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .catalog-grid {
+        grid-template-columns: 1fr;
+      }
+      .header-meta .mono {
+        display: none;
+      }
+      .print-notes {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 18px 20px;
+      }
+      .thumb-item {
+        flex: 0 0 94px;
+      }
+      .stage-caption {
+        position: static;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" id="brand-home">
+        <span class="brand-mark">CAD</span>
+        <span>Konstruktionskatalog</span>
+      </a>
+      <div class="header-meta">
+        <span class="mono">build123d · FDM · Support-Free</span>
+        <a class="repo-link" href="https://github.com/kaempfea/CAD" target="_blank" rel="noopener noreferrer" id="github-repo-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.82 1.1.82 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.56 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"/>
+          </svg>
+          <span>GitHub Repo</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero-section" id="top">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">Index 01–03 · Parametrisches FDM-Design</p>
+        <h1>Eigene CAD-Konstruktionen<br>für den 3D-Druck</h1>
+      </div>
+      <p class="hero-copy">
+        Jedes Modell ist vollständig parametrisch in Python mit <strong>build123d</strong> konstruiert und konsequent ohne Stützstrukturen druckbar. Klicke auf eine Konstruktion, um alle Ansichten, Schnittdarstellungen, technische Details und Dateien zu erkunden.
+      </p>
+    </div>
+  </section>
+
+  <main>
+    <div class="container">
+      <div class="toolbar">
+        <div class="filter-tabs" role="tablist" aria-label="Kategorien filtern">
+          <button class="filter-btn active" type="button" data-filter="all" id="filter-all">Alle (3)</button>
+          <button class="filter-btn" type="button" data-filter="kitchen" id="filter-kitchen">Küche &amp; Kühlschrank</button>
+          <button class="filter-btn" type="button" data-filter="desk" id="filter-desk">Schreibtisch</button>
+        </div>
+        <div class="toolbar-hint">
+          <span>Klick auf ein Hauptbild öffnet Ansichten &amp; Beschreibung</span>
+        </div>
+      </div>
+
+      <section class="catalog-grid" id="catalog-grid" aria-label="CAD-Modelle">
+        <!-- Cards rendered dynamically from MODELS -->
+      </section>
+
+      <aside class="print-notes" aria-label="Allgemeine Druckempfehlungen">
+        <div class="print-notes-label">FDM-Druckprofil</div>
+        <div class="print-params">
+          <span>Düse <code>0,4 mm</code></span>
+          <span>Schichthöhe <code>0,2 mm</code></span>
+          <span>Wandlinien <code>3</code></span>
+          <span>Infill <code>15–20 % Gyroid</code></span>
+          <span>Stützstruktur <code>Aus (0 %)</code></span>
+          <span>Material <code>PLA / PETG</code></span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 Andra Kämpfer · MIT-Lizenz</span>
+      <div class="footer-links">
+        <a href="README.md">README</a>
+        <a href="LICENSE">Lizenz</a>
+        <a href="https://github.com/kaempfea/CAD" target="_blank" rel="noopener noreferrer">kaempfea/CAD</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Detail Lightbox Modal -->
+  <div class="modal-backdrop" id="detail-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog" id="modal-dialog">
+      <div class="modal-stage-col">
+        <div class="stage-topbar">
+          <div class="stage-view-indicator">
+            <span class="stage-view-badge" id="stage-counter">1 / 7</span>
+            <span class="stage-view-name" id="stage-view-name">Hauptansicht</span>
+          </div>
+          <div class="stage-controls">
+            <button class="icon-btn" type="button" id="btn-zoom" title="Ansicht vergrößern">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                <line x1="11" y1="8" x2="11" y2="14"></line>
+                <line x1="8" y1="11" x2="14" y2="11"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-viewport" id="stage-viewport">
+          <button class="stage-nav-arrow prev" type="button" id="btn-prev-view" aria-label="Vorherige Ansicht">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <img id="stage-img" src="" alt="">
+          <canvas id="stage-3d-canvas"></canvas>
+          <button class="stage-nav-arrow next" type="button" id="btn-next-view" aria-label="Nächste Ansicht">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+          <div class="stage-caption" id="stage-caption"></div>
+        </div>
+
+        <div class="thumb-strip" id="thumb-strip" role="listbox" aria-label="Verfügbare Ansichten"></div>
+      </div>
+
+      <div class="modal-info-col">
+        <div class="info-header">
+          <div>
+            <div class="info-index" id="modal-index">Konstruktion 01</div>
+            <h2 class="info-title" id="modal-title">Titel</h2>
+          </div>
+          <button class="close-btn" type="button" id="btn-close-modal" aria-label="Schließen">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="info-scroll">
+          <p class="info-description" id="modal-description"></p>
+
+          <div>
+            <h3 class="info-section-title">Konstruktions-Highlights</h3>
+            <ul class="highlights-list" id="modal-highlights"></ul>
+          </div>
+
+          <div>
+            <h3 class="info-section-title">Technische Daten</h3>
+            <div class="spec-grid" id="modal-specs"></div>
+          </div>
+
+          <div>
+            <h3 class="info-section-title">Dateien &amp; Downloads</h3>
+            <div class="download-list" id="modal-downloads"></div>
+          </div>
+        </div>
+
+        <div class="info-footer">
+          <button class="switch-model-btn" type="button" id="btn-prev-model">← Vorherige</button>
+          <button class="switch-model-btn" type="button" id="btn-next-model">Nächste →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Zoom Overlay -->
+  <div class="zoom-overlay" id="zoom-overlay" aria-hidden="true">
+    <img id="zoom-img" src="" alt="Vergrößerte Ansicht">
+  </div>
+
+  <script>
+    const MODELS = [
+      {
+        id: 'fridge-drink-stacker',
+        index: '01',
+        category: 'kitchen',
+        categoryLabel: 'Kühlschrank · 3-fach Stapler',
+        title: 'Kühlschrank-Getränkestapler',
+        teaser: 'Geschwungener Pyramiden-Stapler mit drei G1-tangentialen Wellenmulden für 0,33 L / 0,5 L Dosen und Flaschen bis Ø 75 mm.',
+        dimensionsShort: '219 × 178 × 27,9 mm',
+        bedShort: '≥ 220 mm',
+        hero: 'assets/renders/drink_hero.png',
+        stl3d: {
+          url: 'fridge_drink_stacker/fridge_drink_stacker.stl',
+          color: [0.30, 0.44, 0.54]
+        },
+        description: 'Dieser einteilige Getränkestapler ordnet Dosen und Flaschen im Kühlschrank stabil im Pyramidenverbund. Statt kantiger V-Ausschnitte fließen drei tiefe, mathematisch G1-tangentiale Kreismulden (R = 38 mm) nahtlos in abgerundete Wellenkämme über. Gewellte Front- und Rücklippen verhindern das Herausrollen, während sechs Langlöcher im Boden für Luftzirkulation und Kondenswasser-Ablauf sorgen.',
+        highlights: [
+          '<strong>Universelle Passform:</strong> Drei runde Mulden (Ø 76 mm, Achsabstand 75 mm, Innenlänge 170 mm) für 0,33/0,5 L Dosen (Ø 66 mm) und Flaschen bis Ø 75 mm (inkl. Müller Milch).',
+          '<strong>G1-tangentiales Wellenprofil:</strong> 19,4 mm tiefe Mulden mit weichen inneren Wellenkämmen (R = 8 mm) und abgerundeten Außenwangen (R = 3 mm) – ganz ohne Druckstellen.',
+          '<strong>Anti-Rutsch-Stopplippen:</strong> Vorne und hinten geschwungene 4 mm starke Stoppwände mit sanften Greifausschnitten.',
+          '<strong>Belüftung &amp; Drainage:</strong> Sechs pillenförmige Bodenöffnungen (18 × 50 mm) verhindern Staunässe im Kühlschrank und sparen Filament.',
+          '<strong>100 % stützfrei druckbar:</strong> Kompakte 219 × 178 mm Grundfläche mit R12-Ecken und 1 mm Elefantenfuß-Fase – passt exakt auf 220 × 220 mm Druckbetten.'
+        ],
+        specs: [
+          { k: 'Abmessungen', v: '219,0 × 178,0 × 27,9 mm' },
+          { k: 'Mulden / Abstand', v: '3 × Ø 76 mm (75 mm)' },
+          { k: 'Innenlänge', v: '170,0 mm' },
+          { k: 'Min. Druckbett', v: '220 × 220 mm' },
+          { k: 'Bodenstärke', v: '4,0 mm (mit 6 Slots)' },
+          { k: 'Empf. Material', v: 'PETG / PLA · 0 % Support' }
+        ],
+        downloads: [
+          { label: 'Stapler', ext: 'STL', href: 'fridge_drink_stacker/fridge_drink_stacker.stl' },
+          { label: 'CAD-Modell', ext: 'STEP', href: 'fridge_drink_stacker/fridge_drink_stacker.step' },
+          { label: 'Quellcode', ext: 'PY', href: 'fridge_drink_stacker/fridge_drink_stacker.py' },
+          { label: 'Zeichnung', ext: 'SVG', href: 'fridge_drink_stacker/fridge_drink_stacker.svg' }
+        ],
+        views: [
+          {
+            name: 'Hauptansicht (3D)',
+            shortName: 'Isometrie',
+            src: 'assets/renders/drink_hero.png',
+            caption: '<strong>Isometrische Studioansicht:</strong> Drei G1-tangentiale Wellenmulden, abgerundete R12-Außenkontur und gewellte Stopplippen.'
+          },
+          {
+            name: 'Frontansicht',
+            shortName: 'Front',
+            src: 'assets/renders/drink_front.png',
+            caption: '<strong>Frontansicht (orthografisch):</strong> Sanfter tangentialer Übergang von den Mulden (R = 38 mm) in die Wellenkämme (R = 8 mm).'
+          },
+          {
+            name: 'Seitenansicht',
+            shortName: 'Seite',
+            src: 'assets/renders/drink_side.png',
+            caption: '<strong>Seitenansicht (orthografisch):</strong> 178 mm Gesamttiefe mit vorderer und hinterer 4 mm Anti-Rutsch-Lippe.'
+          },
+          {
+            name: 'Draufsicht',
+            shortName: 'Oben',
+            src: 'assets/renders/drink_top.png',
+            caption: '<strong>Draufsicht:</strong> Sechs pillenförmige Drainage- und Luftzirkulations-Schlitze symmetrisch in den drei Mulden.'
+          },
+          {
+            name: 'Schnittansicht',
+            shortName: 'Schnitt',
+            src: 'assets/renders/drink_section.png',
+            caption: '<strong>Schnittansicht (Y = 0):</strong> Zeigt die 4 mm Bodenstärke, die runden Muldenbögen und die Elefantenfuß-Fase an der Unterkante.'
+          },
+          {
+            name: '2D-Projektion (SVG)',
+            shortName: '2D SVG',
+            src: 'fridge_drink_stacker/fridge_drink_stacker.svg',
+            isSvg: true,
+            caption: '<strong>Vektor-Projektion (SVG):</strong> Exakte 2D-CAD-Kontur direkt aus build123d exportiert.'
+          },
+          {
+            name: 'CAD-Übersichtsblatt',
+            shortName: '4-Ansichten',
+            src: 'fridge_drink_stacker/fridge_drink_stacker_views.png',
+            caption: '<strong>Technisches 4-Ansichten-Blatt:</strong> Direkt aus dem CAD-Export generierte Mehrtafelprojektion.'
+          }
+        ]
+      },
+      {
+        id: 'modular-spice-rack',
+        index: '02',
+        category: 'kitchen',
+        categoryLabel: 'Küche · Modulares Stecksystem',
+        title: 'Modulares 3-Stufen-Gewürzregal',
+        teaser: 'Endlos erweiterbares 3-Stufen-Regal mit vertikalen Schwalbenschwanz-Verbindungen, bündigen Endkappen und 45°-Gewölbebögen.',
+        dimensionsShort: '154,5 × 164 × 68 mm',
+        bedShort: '≥ 180 mm',
+        hero: 'assets/renders/spice_hero.png',
+        stl3d: {
+          url: 'modular_spice_rack/spice_rack_module.stl',
+          color: [0.81, 0.78, 0.72]
+        },
+        description: 'Ein modulares, seitlich beliebig erweiterbares 3-Stufen-Gewürzregal, das speziell auch auf kompakte Einsteiger-Drucker wie den Bambu Lab A1 mini (180 × 180 mm) passt. Einzelne 150 mm breite Module werden über zwei vertikale Schwalbenschwanz-Verbindungen mit kalibriertem 0,25 mm FDM-Spiel spielfrei ineinandergeschoben – ganz ohne Schrauben oder Kleber. Passende linke und rechte Abschlusskappen schließen das Regal optisch bündig ab.',
+        highlights: [
+          '<strong>Beliebig erweiterbar:</strong> Doppelte vertikale Schwalbenschwanz-Steckverbindung (0,25 mm Flankenspiel, 0,35 mm Kopfspiel) unter Stufe 2 und 3.',
+          '<strong>Klare Etiketten-Sicht:</strong> Drei Stufen auf Z = 6 / 34 / 62 mm (28 mm Sprung) mit sanft abgesenkten Frontlippen und 0,6 mm Anti-Rutsch-Rillen.',
+          '<strong>45°-Gewölbebögen:</strong> Drei selbsttragende Spitzbogen-Tunnel unter Stufe 2 und 3 sparen erheblich Material und drucken komplett ohne Stützen.',
+          '<strong>Bündige Endkappen:</strong> Linke und rechte Abschlusskappe mit 45°-Außenfase verdecken außenliegende Schwalbenschwanz-Profile sauber.',
+          '<strong>Kollisionsgeprüft:</strong> Im Skript integrierte OpenCASCADE-Prüfung garantiert 0,0 mm³ Überlappung über alle drei Steckverbindungen.'
+        ],
+        specs: [
+          { k: 'Modulmaß', v: '154,5 × 164,0 × 68,0 mm' },
+          { k: 'Raster / Kapazität', v: '150 mm (~9 Gläser/Mod.)' },
+          { k: 'Stufenhöhen', v: '6 / 34 / 62 mm (+28 mm)' },
+          { k: 'Min. Druckbett', v: '180 × 180 mm (A1 mini)' },
+          { k: 'Stecktoleranz', v: '0,25 mm Schwalbenschwanz' },
+          { k: 'Bauteile', v: 'Modul + Endkappen L/R' }
+        ],
+        downloads: [
+          { label: 'Basismodul', ext: 'STL', href: 'modular_spice_rack/spice_rack_module.stl' },
+          { label: 'Endkappe Links', ext: 'STL', href: 'modular_spice_rack/spice_rack_endcap_left.stl' },
+          { label: 'Endkappe Rechts', ext: 'STL', href: 'modular_spice_rack/spice_rack_endcap_right.stl' },
+          { label: '2× Baugruppe', ext: 'STEP', href: 'modular_spice_rack/spice_rack_2x_assembly.step' },
+          { label: 'Modul CAD', ext: 'STEP', href: 'modular_spice_rack/spice_rack_module.step' },
+          { label: 'Quellcode', ext: 'PY', href: 'modular_spice_rack/modular_spice_rack.py' }
+        ],
+        views: [
+          {
+            name: 'Baugruppe (2× Modul + Endkappen)',
+            shortName: 'Baugruppe',
+            src: 'assets/renders/spice_hero.png',
+            caption: '<strong>4-teilige Baugruppe:</strong> Zwei gekoppelte 150 mm Module eingefasst von bündigen linken und rechten Endkappen (317 mm Gesamtbreite).'
+          },
+          {
+            name: 'Einzelmodul (3D)',
+            shortName: 'Einzelmodul',
+            src: 'assets/renders/spice_module_iso.png',
+            caption: '<strong>Einzelmodul Isometrie:</strong> Rechts sind die beiden vertikalen Schwalbenschwanz-Zapfen (+X) sowie die Anti-Rutsch-Rillen sichtbar.'
+          },
+          {
+            name: 'Frontansicht',
+            shortName: 'Front',
+            src: 'assets/renders/spice_front.png',
+            caption: '<strong>Frontansicht:</strong> Drei Stufen mit sanft geschwungenen Frontlippen-Absenkungen für optimale Sicht auf Gewürzetiketten.'
+          },
+          {
+            name: 'Seitenansicht',
+            shortName: 'Seite',
+            src: 'assets/renders/spice_side.png',
+            caption: '<strong>Seitenansicht:</strong> Klares 3-Stufen-Profil (28 mm Stufensprung) mit zwei Schwalbenschwanz-Stationen unter Stufe 2 und 3.'
+          },
+          {
+            name: 'Draufsicht',
+            shortName: 'Oben',
+            src: 'assets/renders/spice_top.png',
+            caption: '<strong>Draufsicht:</strong> Links die Schwalbenschwanz-Nuten, rechts die Zapfen, dazwischen je zwei 0,6 mm Anti-Rutsch-Rillen pro Stufe.'
+          },
+          {
+            name: 'Schnittansicht (45°-Gewölbe)',
+            shortName: 'Schnitt',
+            src: 'assets/renders/spice_section.png',
+            caption: '<strong>Schnittansicht:</strong> Enthüllt die drei selbsttragenden 45°-Gewölbebögen unter den oberen Stufen für stützfreien Leichtbau.'
+          },
+          {
+            name: '2D-Projektion (SVG)',
+            shortName: '2D SVG',
+            src: 'modular_spice_rack/spice_rack_module.svg',
+            isSvg: true,
+            caption: '<strong>Vektor-Projektion (SVG):</strong> Technische 2D-Ansicht des Basismoduls aus build123d.'
+          },
+          {
+            name: 'CAD-Übersichtsblatt',
+            shortName: '4-Ansichten',
+            src: 'modular_spice_rack/spice_rack_module_views.png',
+            caption: '<strong>Technisches 4-Ansichten-Blatt:</strong> Ursprünglicher CAD-Export mit allen vier Normalprojektionen.'
+          }
+        ]
+      },
+      {
+        id: 'muellermilch-holder',
+        index: '03',
+        category: 'desk',
+        categoryLabel: 'Schreibtisch · Flaschenhalter',
+        title: 'Müller-Milch-Schreibtischhalter',
+        teaser: 'Kippsicherer Schreibtischhalter für 400 ml Müller-Milch-Flaschen mit 45°-Standfuß, Führungsrippen und Blumen-Cutouts.',
+        dimensionsShort: 'Ø 108 × 96 mm',
+        bedShort: '≥ 120 mm',
+        hero: 'assets/renders/holder_hero.png',
+        stl3d: {
+          url: 'muellermilch_holder/muellermilch_holder.stl',
+          color: [0.73, 0.39, 0.29]
+        },
+        description: 'Ein kippsicherer, funktionaler Schreibtischhalter maßgeschneidert für 400 ml Müller-Milch-PET-Flaschen (Ø 74 mm). Der breite 108 mm Standfuß geht im exakten 45°-Winkel stützfrei in den 96 mm hohen Becherkörper über. Vier interne Führungsrippen verhindern Klappern, ein vorderer U-Ausschnitt erleichtert das Greifen und zeigt das Etikett, und zwölf versetzte 5-blättrige Blumen-Ausschnitte verleihen dem Halter eine leichte, dekorative Note.',
+        highlights: [
+          '<strong>Kippsicherer Stand:</strong> Ø 108 mm breiter Sockel (~1,46× Flaschendurchmesser) mit 45°-Übergangsschürze und 1,5 mm Bodenfase.',
+          '<strong>Klapperfreier Sitz:</strong> Ø 76,5 mm Innenbohrung mit 4 internen Führungsrippen (effektiv Ø 75 mm) und 45°-Einführtrichter am oberen Rand.',
+          '<strong>Kein Ansaugeffekt:</strong> Zentrales Ø 22 mm Bodenloch mit Fasen und 6 radiale Bodenrippen (1,5 mm hoch) gegen Kondenswasser und Vakuum.',
+          '<strong>Ergonomie &amp; Dekor:</strong> 36 mm breiter Front-Ausschnitt mit 45°-Auslauf, 9 äußere Griffrippen sowie 12 optionale Blumen-Cutouts (im Code schaltbar).',
+          '<strong>Sauberer FDM-Druck:</strong> 4 mm Wandstärke (10× 0,4 mm Bahnen), alle Überhänge ≤ 45° – komplett ohne Stützen.'
+        ],
+        specs: [
+          { k: 'Abmessungen', v: 'Ø 108,0 × 96,0 mm' },
+          { k: 'Für Flaschen', v: 'Ø 74 mm (400 ml PET)' },
+          { k: 'Effektive Bohrung', v: 'Ø 75,0 mm (4 Rippen)' },
+          { k: 'Wand / Boden', v: '4,0 mm / 5,0 mm' },
+          { k: 'Bodenöffnung', v: 'Ø 22 mm + 6 Rippen' },
+          { k: 'Min. Druckbett', v: '120 × 120 mm' }
+        ],
+        downloads: [
+          { label: 'Flaschenhalter', ext: 'STL', href: 'muellermilch_holder/muellermilch_holder.stl' },
+          { label: 'CAD-Modell', ext: 'STEP', href: 'muellermilch_holder/muellermilch_holder.step' },
+          { label: 'Quellcode', ext: 'PY', href: 'muellermilch_holder/muellermilch_holder.py' },
+          { label: 'Zeichnung', ext: 'SVG', href: 'muellermilch_holder/muellermilch_holder.svg' }
+        ],
+        views: [
+          {
+            name: 'Hauptansicht (Vorne 3/4)',
+            shortName: 'Hauptansicht',
+            src: 'assets/renders/holder_hero.png',
+            caption: '<strong>Isometrische Frontansicht:</strong> Vorderer 36 mm Greif-Ausschnitt mit 45°-Auslauf, breiter Standfuß und Blumen-Cutouts.'
+          },
+          {
+            name: 'Rückansicht (Griffrippen &amp; Blumen)',
+            shortName: 'Rückseite',
+            src: 'assets/renders/holder_back.png',
+            caption: '<strong>Rückansicht:</strong> Neun vertikale Griffrippen mit stützfreien 45°-Ausläufen und dreireihig versetzte 5-blättrige Blumen-Ausschnitte.'
+          },
+          {
+            name: 'Seitenansicht',
+            shortName: 'Seite',
+            src: 'assets/renders/holder_side.png',
+            caption: '<strong>Seitenansicht:</strong> Zeigt den exakten 45°-Übergang vom 108 mm Standfuß zum Becherkörper und die Höhenstufen der Ausschnitte.'
+          },
+          {
+            name: 'Draufsicht',
+            shortName: 'Oben',
+            src: 'assets/renders/holder_top.png',
+            caption: '<strong>Draufsicht:</strong> Zentrales 22 mm Belüftungs- und Drainageloch, sechs radiale Bodenrippen und vier interne Führungsrippen.'
+          },
+          {
+            name: 'Schnittansicht',
+            shortName: 'Schnitt',
+            src: 'assets/renders/holder_section.png',
+            caption: '<strong>Halbschnitt (X = 0):</strong> 4 mm Wandstärke, 5 mm Boden, 45°-Einführtrichter oben sowie Bodenrippen und Fasen am Drainageloch.'
+          },
+          {
+            name: '2D-Projektion (SVG)',
+            shortName: '2D SVG',
+            src: 'muellermilch_holder/muellermilch_holder.svg',
+            isSvg: true,
+            caption: '<strong>Vektor-Projektion (SVG):</strong> Exakte Draufsicht-Geometrie mit Bodenrippen und Führungsrippen aus build123d.'
+          },
+          {
+            name: 'CAD-Übersichtsblatt',
+            shortName: '4-Ansichten',
+            src: 'muellermilch_holder/muellermilch_holder_views.png',
+            caption: '<strong>Technisches 4-Ansichten-Blatt:</strong> Vollständige Mehrtafelprojektion aus dem CAD-Export.'
+          }
+        ]
+      }
+    ];
+
+    // State
+    let activeFilter = 'all';
+    let currentModelIdx = 0;
+    let currentViewIdx = 0;
+    let currentViews = [];
+    const canLoad3D = location.protocol === 'http:' || location.protocol === 'https:';
+
+    // DOM refs
+    const catalogGrid = document.getElementById('catalog-grid');
+    const modal = document.getElementById('detail-modal');
+    const stageViewport = document.getElementById('stage-viewport');
+    const stageImg = document.getElementById('stage-img');
+    const stageCanvas = document.getElementById('stage-3d-canvas');
+    const stageCaption = document.getElementById('stage-caption');
+    const stageCounter = document.getElementById('stage-counter');
+    const stageViewName = document.getElementById('stage-view-name');
+    const thumbStrip = document.getElementById('thumb-strip');
+    const modalIndex = document.getElementById('modal-index');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDescription = document.getElementById('modal-description');
+    const modalHighlights = document.getElementById('modal-highlights');
+    const modalSpecs = document.getElementById('modal-specs');
+    const modalDownloads = document.getElementById('modal-downloads');
+    const zoomOverlay = document.getElementById('zoom-overlay');
+    const zoomImg = document.getElementById('zoom-img');
+    const btnZoom = document.getElementById('btn-zoom');
+
+    // Render Gallery Cards
+    function renderCards() {
+      const list = activeFilter === 'all'
+        ? MODELS
+        : MODELS.filter(m => m.category === activeFilter);
+
+      catalogGrid.innerHTML = list.map(m => `
+        <button class="model-card" type="button" data-id="${m.id}" id="card-${m.id}" aria-label="${m.title} öffnen">
+          <div class="card-visual">
+            <img src="${m.hero}" alt="${m.title} – Hauptansicht" loading="lazy">
+            <span class="card-index">${m.index}</span>
+            <span class="card-open-cue">Ansichten &amp; Details →</span>
+          </div>
+          <div class="card-body">
+            <p class="card-category">${m.categoryLabel}</p>
+            <h2 class="card-title">${m.title}</h2>
+            <p class="card-teaser">${m.teaser}</p>
+            <div class="card-specs">
+              <span><strong>${m.dimensionsShort}</strong></span>
+              <span>Bett ${m.bedShort}</span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+
+      catalogGrid.querySelectorAll('.model-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const idx = MODELS.findIndex(m => m.id === card.dataset.id);
+          if (idx >= 0) openModal(idx);
+        });
+      });
+    }
+
+    // Filter Buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderCards();
+      });
+    });
+
+    // Lightweight Interactive WebGL Binary STL Viewer (active over HTTP/HTTPS)
+    const stlCache = new Map();
+    const viewer3D = (() => {
+      let gl = null;
+      let prog = null;
+      let vboPos = null;
+      let vboNorm = null;
+      let vertCount = 0;
+      let color = [0.5, 0.5, 0.5];
+      let yaw = -0.85;
+      let pitch = 0.48;
+      let dist = 2.65;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let rafId = null;
+      let active = false;
+
+      const vsSrc = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        uniform mat4 uMVP;
+        uniform mat3 uNMat;
+        varying vec3 vN;
+        void main() {
+          vN = normalize(uNMat * aNorm);
+          gl_Position = uMVP * vec4(aPos, 1.0);
+        }
+      `;
+      const fsSrc = `
+        precision mediump float;
+        varying vec3 vN;
+        uniform vec3 uColor;
+        void main() {
+          vec3 N = normalize(gl_FrontFacing ? vN : -vN);
+          vec3 L1 = normalize(vec3(0.55, 0.72, 0.85));
+          vec3 L2 = normalize(vec3(-0.65, -0.35, 0.45));
+          float d1 = max(dot(N, L1), 0.0);
+          float d2 = max(dot(N, L2), 0.0);
+          vec3 V = vec3(0.0, 0.0, 1.0);
+          vec3 H = normalize(L1 + V);
+          float spec = pow(max(dot(N, H), 0.0), 32.0) * 0.16;
+          float hemi = 0.5 + 0.5 * N.y;
+          vec3 amb = mix(vec3(0.28, 0.27, 0.25), vec3(0.42, 0.44, 0.47), hemi);
+          vec3 col = uColor * (amb + d1 * 0.74 + d2 * 0.24) + vec3(spec);
+          col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function initGL() {
+        if (gl) return true;
+        gl = stageCanvas.getContext('webgl', { antialias: true, alpha: true });
+        if (!gl) return false;
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return s;
+        };
+        prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        vboPos = gl.createBuffer();
+        vboNorm = gl.createBuffer();
+        gl.enable(gl.DEPTH_TEST);
+
+        stageCanvas.addEventListener('pointerdown', e => {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          stageCanvas.setPointerCapture(e.pointerId);
+        });
+        stageCanvas.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          yaw += (e.clientX - lastX) * 0.009;
+          pitch = Math.max(-1.45, Math.min(1.45, pitch + (e.clientY - lastY) * 0.009));
+          lastX = e.clientX;
+          lastY = e.clientY;
+          draw();
+        });
+        stageCanvas.addEventListener('pointerup', () => { dragging = false; });
+        stageCanvas.addEventListener('wheel', e => {
+          e.preventDefault();
+          dist = Math.max(1.35, Math.min(5.0, dist * (1 + Math.sign(e.deltaY) * 0.1)));
+          draw();
+        }, { passive: false });
+        return true;
+      }
+
+      function parseBinarySTL(buf) {
+        const dv = new DataView(buf);
+        const n = dv.getUint32(80, true);
+        const pos = new Float32Array(n * 9);
+        const norm = new Float32Array(n * 9);
+        let minX = 1e9, minY = 1e9, minZ = 1e9;
+        let maxX = -1e9, maxY = -1e9, maxZ = -1e9;
+        for (let i = 0; i < n; i++) {
+          const off = 84 + i * 50;
+          const x0 = dv.getFloat32(off + 12, true), y0 = dv.getFloat32(off + 16, true), z0 = dv.getFloat32(off + 20, true);
+          const x1 = dv.getFloat32(off + 24, true), y1 = dv.getFloat32(off + 28, true), z1 = dv.getFloat32(off + 32, true);
+          const x2 = dv.getFloat32(off + 36, true), y2 = dv.getFloat32(off + 40, true), z2 = dv.getFloat32(off + 44, true);
+          const ex1 = x1 - x0, ey1 = y1 - y0, ez1 = z1 - z0;
+          const ex2 = x2 - x0, ey2 = y2 - y0, ez2 = z2 - z0;
+          let nx = ey1 * ez2 - ez1 * ey2;
+          let ny = ez1 * ex2 - ex1 * ez2;
+          let nz = ex1 * ey2 - ey1 * ex2;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          nx /= nl; ny /= nl; nz /= nl;
+          const base = i * 9;
+          pos[base] = x0; pos[base+1] = z0; pos[base+2] = -y0;
+          pos[base+3] = x1; pos[base+4] = z1; pos[base+5] = -y1;
+          pos[base+6] = x2; pos[base+7] = z2; pos[base+8] = -y2;
+          for (let k = 0; k < 3; k++) {
+            norm[base + k*3] = nx;
+            norm[base + k*3 + 1] = nz;
+            norm[base + k*3 + 2] = -ny;
+          }
+          for (let k = 0; k < 3; k++) {
+            const px = pos[base + k*3], py = pos[base + k*3 + 1], pz = pos[base + k*3 + 2];
+            if (px < minX) minX = px; if (px > maxX) maxX = px;
+            if (py < minY) minY = py; if (py > maxY) maxY = py;
+            if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz;
+          }
+        }
+        const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+        const scale = 2.0 / (Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1);
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i] = (pos[i] - cx) * scale;
+          pos[i+1] = (pos[i+1] - cy) * scale;
+          pos[i+2] = (pos[i+2] - cz) * scale;
+        }
+        return { pos, norm, count: n * 3 };
+      }
+
+      function mul4(a, b) {
+        const o = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            o[c*4 + r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+          }
+        }
+        return o;
+      }
+
+      function draw() {
+        if (!active || !gl || !vertCount) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(stageViewport.clientWidth * dpr));
+        const h = Math.max(1, Math.floor(stageViewport.clientHeight * dpr));
+        if (stageCanvas.width !== w || stageCanvas.height !== h) {
+          stageCanvas.width = w;
+          stageCanvas.height = h;
+        }
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0.935, 0.925, 0.90, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        const aspect = w / h;
+        const fov = 36 * Math.PI / 180;
+        const f = 1 / Math.tan(fov * 0.5);
+        const near = 0.05, far = 20.0;
+        const proj = new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) / (near - far), -1,
+          0, 0, (2 * far * near) / (near - far), 0
+        ]);
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const rotY = new Float32Array([
+          cy, 0, -sy, 0,
+          0, 1, 0, 0,
+          sy, 0, cy, 0,
+          0, 0, 0, 1
+        ]);
+        const rotX = new Float32Array([
+          1, 0, 0, 0,
+          0, cp, sp, 0,
+          0, -sp, cp, 0,
+          0, 0, 0, 1
+        ]);
+        const trans = new Float32Array([
+          1, 0, 0, 0,
+          0, 1, 0, 0,
+          0, 0, 1, 0,
+          0, 0, -dist, 1
+        ]);
+        const mv = mul4(trans, mul4(rotX, rotY));
+        const mvp = mul4(proj, mv);
+        const nmat = new Float32Array([
+          mv[0], mv[1], mv[2],
+          mv[4], mv[5], mv[6],
+          mv[8], mv[9], mv[10]
+        ]);
+
+        gl.useProgram(prog);
+        const aPos = gl.getAttribLocation(prog, 'aPos');
+        const aNorm = gl.getAttribLocation(prog, 'aNorm');
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm);
+        gl.enableVertexAttribArray(aNorm);
+        gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+        gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uMVP'), false, mvp);
+        gl.uniformMatrix3fv(gl.getUniformLocation(prog, 'uNMat'), false, nmat);
+        gl.uniform3fv(gl.getUniformLocation(prog, 'uColor'), color);
+        gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+      }
+
+      async function show(stlCfg) {
+        active = true;
+        if (!initGL()) return false;
+        color = stlCfg.color;
+        yaw = -0.68;
+        pitch = 0.44;
+        dist = 2.65;
+        let mesh = stlCache.get(stlCfg.url);
+        if (!mesh) {
+          const res = await fetch(stlCfg.url);
+          if (!res.ok) return false;
+          mesh = parseBinarySTL(await res.arrayBuffer());
+          stlCache.set(stlCfg.url, mesh);
+        }
+        vertCount = mesh.count;
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.pos, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.norm, gl.STATIC_DRAW);
+        requestAnimationFrame(draw);
+        return true;
+      }
+
+      function hide() {
+        active = false;
+        if (rafId) cancelAnimationFrame(rafId);
+      }
+
+      window.addEventListener('resize', () => { if (active) draw(); });
+      return { show, hide };
+    })();
+
+    // Modal Controls
+    function openModal(idx) {
+      currentModelIdx = idx;
+      currentViewIdx = 0;
+      const m = MODELS[idx];
+
+      currentViews = [...m.views];
+      if (canLoad3D && m.stl3d) {
+        currentViews.push({
+          name: 'Interaktive 3D-Ansicht (STL)',
+          shortName: '3D Live',
+          is3d: true,
+          stl3d: m.stl3d,
+          caption: '<strong>Interaktive 3D-Vorschau:</strong> Ziehen zum Drehen · Mausrad zum Zoomen (direkt aus der STL-Datei).'
+        });
+      }
+
+      modalIndex.textContent = `Konstruktion ${m.index} · ${m.categoryLabel}`;
+      modalTitle.textContent = m.title;
+      modalDescription.textContent = m.description;
+      modalHighlights.innerHTML = m.highlights.map(h => `<li>${h}</li>`).join('');
+      modalSpecs.innerHTML = m.specs.map(s => `
+        <div class="spec-box">
+          <div class="spec-k">${s.k}</div>
+          <div class="spec-v">${s.v}</div>
+        </div>
+      `).join('');
+      modalDownloads.innerHTML = m.downloads.map(d => `
+        <a class="download-chip" href="${d.href}" download>
+          <span class="ext">${d.ext}</span>
+          <span>${d.label}</span>
+        </a>
+      `).join('');
+
+      thumbStrip.innerHTML = currentViews.map((v, i) => `
+        <button class="thumb-item ${i === 0 ? 'active' : ''}" type="button" data-view-idx="${i}" role="option" aria-selected="${i === 0}">
+          ${v.is3d
+            ? `<div class="thumb-preview-3d">360° STL</div>`
+            : `<img class="thumb-preview ${v.isSvg ? 'is-svg' : ''}" src="${v.src}" alt="${v.shortName}" loading="lazy">`
+          }
+          <span class="thumb-label">${v.shortName}</span>
+        </button>
+      `).join('');
+
+      thumbStrip.querySelectorAll('.thumb-item').forEach(btn => {
+        btn.addEventListener('click', () => selectView(Number(btn.dataset.viewIdx)));
+      });
+
+      selectView(0);
+
+      const infoScroll = modal.querySelector('.info-scroll');
+      if (infoScroll) infoScroll.scrollTop = 0;
+
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      if (location.hash !== `#${m.id}`) {
+        history.replaceState(null, '', `#${m.id}`);
+      }
+    }
+
+    function selectView(vIdx) {
+      currentViewIdx = (vIdx + currentViews.length) % currentViews.length;
+      const v = currentViews[currentViewIdx];
+      const m = MODELS[currentModelIdx];
+
+      stageCounter.textContent = `${currentViewIdx + 1} / ${currentViews.length}`;
+      stageViewName.innerHTML = v.name;
+      stageCaption.innerHTML = `<span>${v.caption}</span>`;
+
+      if (v.is3d) {
+        stageViewport.classList.add('mode-3d');
+        btnZoom.style.visibility = 'hidden';
+        viewer3D.show(v.stl3d);
+      } else {
+        viewer3D.hide();
+        stageViewport.classList.remove('mode-3d');
+        btnZoom.style.visibility = 'visible';
+        stageImg.classList.toggle('is-svg', Boolean(v.isSvg));
+        stageImg.classList.toggle('is-contain', Boolean(v.src && v.src.endsWith('_views.png')));
+        stageImg.src = v.src;
+        stageImg.alt = `${m.title} – ${v.name}`;
+      }
+
+      thumbStrip.querySelectorAll('.thumb-item').forEach((btn, i) => {
+        const isActive = i === currentViewIdx;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+        if (isActive) {
+          const left = btn.offsetLeft - thumbStrip.clientWidth / 2 + btn.clientWidth / 2;
+          thumbStrip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        }
+      });
+    }
+
+    function closeModal() {
+      viewer3D.hide();
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+      if (location.hash) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    }
+
+    function openZoom() {
+      const v = currentViews[currentViewIdx];
+      if (!v || v.is3d) return;
+      zoomImg.src = v.src;
+      zoomImg.alt = stageImg.alt;
+      zoomOverlay.classList.add('open');
+      zoomOverlay.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeZoom() {
+      zoomOverlay.classList.remove('open');
+      zoomOverlay.setAttribute('aria-hidden', 'true');
+    }
+
+    // Event Listeners
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-prev-view').addEventListener('click', () => selectView(currentViewIdx - 1));
+    document.getElementById('btn-next-view').addEventListener('click', () => selectView(currentViewIdx + 1));
+    document.getElementById('btn-prev-model').addEventListener('click', () => openModal((currentModelIdx - 1 + MODELS.length) % MODELS.length));
+    document.getElementById('btn-next-model').addEventListener('click', () => openModal((currentModelIdx + 1) % MODELS.length));
+    btnZoom.addEventListener('click', openZoom);
+    stageImg.addEventListener('click', openZoom);
+    zoomOverlay.addEventListener('click', closeZoom);
+
+    modal.addEventListener('click', e => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', e => {
+      if (zoomOverlay.classList.contains('open')) {
+        if (e.key === 'Escape') closeZoom();
+        return;
+      }
+      if (!modal.classList.contains('open')) return;
+      if (e.key === 'Escape') closeModal();
+      else if (e.key === 'ArrowLeft') selectView(currentViewIdx - 1);
+      else if (e.key === 'ArrowRight') selectView(currentViewIdx + 1);
+    });
+
+    function openFromHash() {
+      const id = location.hash.replace(/^#/, '');
+      if (!id) return;
+      const idx = MODELS.findIndex(m => m.id === id);
+      if (idx >= 0) openModal(idx);
+    }
+
+    window.addEventListener('hashchange', openFromHash);
+
+    renderCards();
+    openFromHash();
+  </script>
+</body>
+</html>
